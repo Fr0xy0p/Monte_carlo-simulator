@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monte Carlo Stock Simulator — Quantitative Web App</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-elev: #111827;
+      --bg-card: #131c2e;
+      --bg-input: #0f172a;
+      --border: #1f2d45;
+      --border-soft: #1a2538;
+      --text: #e5ecf6;
+      --text-muted: #8ea0b8;
+      --text-dim: #64748b;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 336px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px 28px;
+      overflow-y: auto;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--primary), var(--green));
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.6);
+    }
+    .theme-btn {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--primary); }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin: 16px 0 8px;
+    }
+
+    .control-group { margin-bottom: 11px; }
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .val-pill {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 11.5px;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    select:focus, input:focus { border-color: var(--primary); }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin: 2px 0;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 7px 0;
+      cursor: pointer;
+    }
+    .toggle-row input { accent-color: var(--primary); cursor: pointer; }
+
+    .upload-box {
+      border: 1px dashed var(--border);
+      background: var(--bg-input);
+      border-radius: 9px;
+      padding: 9px 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      margin-top: 6px;
+    }
+    .upload-box:hover { border-color: var(--primary); color: var(--text); }
+    .upload-box input { display: none; }
+    .csv-status {
+      font-size: 11.5px;
+      color: var(--green);
+      margin-top: 5px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .csv-clear {
+      background: none;
+      border: none;
+      color: var(--red);
+      cursor: pointer;
+      font-size: 11px;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    .csv-clear:hover { opacity: 0.85; }
+
+    .live-row {
+      display: grid;
+      grid-template-columns: 1fr 72px;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .btn-fetch {
+      width: 100%;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-fetch:hover { background: rgba(16, 185, 129, 0.22); border-color: var(--green); }
+    .btn-fetch:disabled { opacity: 0.55; cursor: wait; }
+    .live-status {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-top: 5px;
+      min-height: 16px;
+      line-height: 1.35;
+    }
+    .live-status.ok { color: var(--green); }
+    .live-status.err { color: var(--amber); }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--primary); }
+
+    details.expander {
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 6px 10px;
+      margin-top: 10px;
+      background: rgba(148, 163, 184, 0.03);
+    }
+    details.expander summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+    }
+    details.expander[open] summary { margin-bottom: 8px; color: var(--text); }
+
+    /* Main Content */
+    .main {
+      padding: 22px 26px 40px;
+      min-width: 0;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .hero-sub {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .hero-badge {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #60a5fa;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    html[data-theme="light"] .hero-badge { color: var(--primary-hover); }
+
+    .notice-bar {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px solid rgba(59, 130, 246, 0.24);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .notice-bar strong { color: var(--text); }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+    }
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-delta {
+      font-size: 11.5px;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards & Charts */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px 12px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .card-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch {
+      width: 11px;
+      height: 4px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+    .swatch-box {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 6px;
+    }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(11, 17, 32, 0.94);
+      border: 1px solid var(--border);
+      color: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: none;
+      z-index: 20;
+      min-width: 155px;
+    }
+    html[data-theme="light"] .tooltip {
+      background: rgba(255, 255, 255, 0.96);
+      color: #0f172a;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .grid-table-export {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.highlight td { background: rgba(59, 130, 246, 0.08); font-weight: 600; }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .export-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .footer {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11.5px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .grid-2, .grid-table-export { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title"><span class="brand-dot"></span>Monte Carlo Pro</div>
+        <button class="theme-btn" id="themeBtn" type="button">Light</button>
+      </div>
+
+      <div class="section-label">1. Live Cloud Stock / Data</div>
+      <div class="control-group" style="margin-bottom: 8px;">
+        <label for="liveTickerInput">Live Ticker (via Vercel API)</label>
+        <div class="live-row">
+          <input type="text" id="liveTickerInput" value="AAPL" placeholder="AAPL, RELIANCE.NS, ^NSEI" />
+          <select id="liveRangeSelect" title="Historical lookback">
+            <option value="1y">1Y</option>
+            <option value="2y">2Y</option>
+            <option value="3y">3Y</option>
+            <option value="5y" selected>5Y</option>
+            <option value="10y">10Y</option>
+          </select>
+        </div>
+        <button type="button" class="btn-fetch" id="fetchLiveBtn">Fetch Live Market Data</button>
+        <div class="live-status" id="liveStatus">Ready to fetch live data when hosted on Vercel.</div>
+      </div>
+
+      <div class="control-group">
+        <label for="presetSelect">Or Quick Preset (Fallback)</label>
+        <select id="presetSelect">
+          <option value="AAPL">Apple (AAPL) — US Tech</option>
+          <option value="SPY">S&amp;P 500 ETF (SPY) — Broad Index</option>
+          <option value="NVDA">NVIDIA (NVDA) — High-Beta Growth</option>
+          <option value="MSFT">Microsoft (MSFT) — Large-Cap Tech</option>
+          <option value="RELIANCE">Reliance Ind. (RELIANCE.NS)</option>
+          <option value="NIFTY">Nifty 50 Index (^NSEI)</option>
+          <option value="BTC">Bitcoin (BTC-USD) — Crypto</option>
+          <option value="CUSTOM">Custom Manual Inputs</option>
+        </select>
+      </div>
+
+      <label class="upload-box" id="uploadLabel">
+        <input type="file" id="csvInput" accept=".csv,text/csv" />
+        Upload Yahoo Finance / Historical CSV (optional)
+      </label>
+      <div class="csv-status" id="csvStatus">
+        <span id="csvStatusText">CSV loaded</span>
+        <button type="button" class="csv-clear" id="csvClearBtn">Clear</button>
+      </div>
+
+      <div class="row-2" style="margin-top: 10px;">
+        <div class="control-group">
+          <label for="currencySelect">Currency</label>
+          <select id="currencySelect">
+            <option value="$">USD ($)</option>
+            <option value="₹">INR (₹)</option>
+            <option value="€">EUR (€)</option>
+            <option value="£">GBP (£)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="startPriceInput">Start Price</label>
+          <input type="number" id="startPriceInput" min="0.01" step="1" value="230" />
+        </div>
+      </div>
+
+      <div class="section-label">2. Model &amp; Accuracy</div>
+      <div class="control-group">
+        <label for="modelSelect">Stochastic Model</label>
+        <select id="modelSelect">
+          <option value="garch">GARCH(1,1) + Student-t (Recommended)</option>
+          <option value="student_t">Student-t Fat-Tailed GBM</option>
+          <option value="merton">Merton Jump-Diffusion</option>
+          <option value="block_bootstrap">Stationary Block Bootstrap (CSV)</option>
+          <option value="gbm">GBM (Textbook Baseline)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="driftModeSelect">Drift Estimation (μ)</label>
+        <select id="driftModeSelect">
+          <option value="shrunk">Bayesian Shrinkage (More Realistic)</option>
+          <option value="mle">Raw Historical Mean (Noisy)</option>
+          <option value="risk_free">Risk-Free Neutral (4%)</option>
+          <option value="manual">Manual Slider</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="muRange">Annual Return μ <span class="val-pill" id="muVal">10.5%</span></label>
+        <input type="range" id="muRange" min="-25" max="45" step="0.5" value="10.5" />
+      </div>
+
+      <div class="control-group">
+        <label for="sigmaRange">Annual Volatility σ <span class="val-pill" id="sigmaVal">26.0%</span></label>
+        <input type="range" id="sigmaRange" min="2" max="110" step="0.5" value="26.0" />
+      </div>
+
+      <div class="control-group">
+        <label for="dfRange">Tail Heaviness (Student-t ν) <span class="val-pill" id="dfVal">5.5</span></label>
+        <input type="range" id="dfRange" min="3" max="40" step="0.5" value="5.5" />
+      </div>
+
+      <div class="section-label">3. Horizon &amp; Precision</div>
+      <div class="control-group">
+        <label for="horizonSelect">Forecast Horizon</label>
+        <select id="horizonSelect">
+          <option value="63">3 Months (63 trading days)</option>
+          <option value="126">6 Months (126 trading days)</option>
+          <option value="252" selected>1 Year (252 trading days)</option>
+          <option value="504">2 Years (504 trading days)</option>
+          <option value="756">3 Years (756 trading days)</option>
+          <option value="1260">5 Years (1,260 trading days)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="pathsSelect">Monte Carlo Paths</label>
+        <select id="pathsSelect">
+          <option value="1000">1,000 paths (Instant)</option>
+          <option value="2500">2,500 paths</option>
+          <option value="5000" selected>5,000 paths (Balanced)</option>
+          <option value="10000">10,000 paths (High Precision)</option>
+          <option value="20000">20,000 paths (Very High)</option>
+        </select>
+      </div>
+
+      <label class="toggle-row">
+        <span>Antithetic variates (variance reduction)</span>
+        <input type="checkbox" id="antitheticChk" checked />
+      </label>
+
+      <label class="toggle-row">
+        <span>Reproducible random seed</span>
+        <input type="checkbox" id="fixedSeedChk" checked />
+      </label>
+      <div class="row-2">
+        <div class="control-group">
+          <label for="seedInput">Seed</label>
+          <input type="number" id="seedInput" value="42" step="1" />
+        </div>
+        <div class="control-group">
+          <label for="samplePathsInput">Overlay Paths</label>
+          <input type="number" id="samplePathsInput" min="0" max="80" value="32" />
+        </div>
+      </div>
+
+      <details class="expander">
+        <summary>4. Portfolio, SIP &amp; Target Price</summary>
+        <div class="row-2">
+          <div class="control-group">
+            <label for="initInvInput">Initial Invest</label>
+            <input type="number" id="initInvInput" min="1" step="100" value="10000" />
+          </div>
+          <div class="control-group">
+            <label for="sipInput">Monthly SIP</label>
+            <input type="number" id="sipInput" min="0" step="50" value="0" />
+          </div>
+        </div>
+        <label class="toggle-row">
+          <span>Track Portfolio Value Mode</span>
+          <input type="checkbox" id="portfolioModeChk" />
+        </label>
+        <div class="control-group">
+          <label for="targetInput">Target Share Price</label>
+          <input type="number" id="targetInput" min="0" step="5" value="265" />
+        </div>
+      </details>
+
+      <details class="expander">
+        <summary>5. Advanced Model Params</summary>
+        <div class="row-2">
+          <div class="control-group">
+            <label for="priorMuInput">Prior μ (%)</label>
+            <input type="number" id="priorMuInput" step="0.5" value="8.0" />
+          </div>
+          <div class="control-group">
+            <label for="blockSizeInput">Bootstrap Block</label>
+            <input type="number" id="blockSizeInput" min="2" max="40" value="10" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="control-group">
+            <label for="jumpLambdaInput">Jumps / yr (λ)</label>
+            <input type="number" id="jumpLambdaInput" min="0" max="20" step="0.2" value="1.8" />
+          </div>
+          <div class="control-group">
+            <label for="jumpMuInput">Avg Jump (%)</label>
+            <input type="number" id="jumpMuInput" min="-30" max="30" step="0.5" value="-3.5" />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="control-group">
+            <label for="garchAlphaInput">GARCH α</label>
+            <input type="number" id="garchAlphaInput" min="0" max="0.4" step="0.01" value="0.08" />
+          </div>
+          <div class="control-group">
+            <label for="garchBetaInput">GARCH β</label>
+            <input type="number" id="garchBetaInput" min="0" max="0.96" step="0.01" value="0.88" />
+          </div>
+        </div>
+      </details>
+
+      <button type="button" class="btn-primary" id="runBtn">Run Simulation</button>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main">
+      <header class="hero">
+        <div>
+          <h1 id="heroTitle">Apple (AAPL) — Monte Carlo Simulator</h1>
+          <p class="hero-sub" id="heroSub">Calibrated with GARCH(1,1) volatility clustering, Student-t fat tails, Bayesian drift shrinkage, and antithetic variates.</p>
+        </div>
+        <div class="hero-badge" id="runBadge">Ready</div>
+      </header>
+
+      <div class="notice-bar" id="diagBanner"></div>
+
+      <!-- KPI Cards -->
+      <section class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label" id="kpi1Label">Expected Price</div>
+          <div class="kpi-value" id="kpi1Val">—</div>
+          <div class="kpi-delta" id="kpi1Delta">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Median (P50)</div>
+          <div class="kpi-value" id="kpi2Val">—</div>
+          <div class="kpi-delta" id="kpi2Delta">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Probability of Profit</div>
+          <div class="kpi-value" id="kpi3Val">—</div>
+          <div class="kpi-delta" id="kpi3Delta">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">VaR 95% (Loss)</div>
+          <div class="kpi-value warn" id="kpi4Val">—</div>
+          <div class="kpi-delta" id="kpi4Delta">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CVaR 95% (Tail Avg)</div>
+          <div class="kpi-value neg" id="kpi5Val">—</div>
+          <div class="kpi-delta" id="kpi5Delta">—</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Median Max Drawdown</div>
+          <div class="kpi-value neg" id="kpi6Val">—</div>
+          <div class="kpi-delta" id="kpi6Delta">—</div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="proj" type="button">Projection &amp; Paths</button>
+        <button class="tab-btn" data-tab="risk" type="button">Risk &amp; Convergence</button>
+        <button class="tab-btn" data-tab="compare" type="button">Model Comparison</button>
+        <button class="tab-btn" data-tab="diag" type="button">Accuracy &amp; Backtest</button>
+      </nav>
+
+      <!-- Tab 1: Projection -->
+      <section class="tab-panel active" id="tab-proj">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title" id="fanTitle">Simulated Stock Price Trajectory</h3>
+              <div class="card-sub">Hover anywhere on the chart to inspect exact P5, P25, P50, P75, and P95 levels.</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="fanCanvas" height="390"></canvas>
+            <div class="tooltip" id="fanTip"></div>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch-box" style="background:rgba(59,130,246,0.18)"></span>P5–P95 (90% range)</span>
+            <span class="leg-item"><span class="swatch-box" style="background:rgba(59,130,246,0.34)"></span>P25–P75 (50% range)</span>
+            <span class="leg-item"><span class="swatch" style="background:#3b82f6"></span>Median (P50)</span>
+            <span class="leg-item"><span class="swatch" style="background:rgba(148,163,184,0.45)"></span>Sample paths</span>
+            <span class="leg-item"><span class="swatch" style="background:#10b981"></span>Target price</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Ending Value Distribution &amp; Tail Risk</h3>
+              <div class="card-sub">Histogram with smooth KDE curve, P5 VaR, CVaR 95% (expected shortfall), median, and target markers.</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="histCanvas" height="300"></canvas>
+            <div class="tooltip" id="histTip"></div>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#e2e8f0"></span>Start / Invested</span>
+            <span class="leg-item"><span class="swatch" style="background:#3b82f6"></span>Median (P50)</span>
+            <span class="leg-item"><span class="swatch" style="background:#f59e0b"></span>P5 (VaR 95%)</span>
+            <span class="leg-item"><span class="swatch" style="background:#ef4444"></span>CVaR 95%</span>
+            <span class="leg-item"><span class="swatch" style="background:#10b981"></span>Target</span>
+          </div>
+        </div>
+
+        <div class="grid-table-export">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">Terminal Percentile Breakdown</h3>
+            <table>
+              <thead>
+                <tr><th>Percentile</th><th>Ending Value</th><th>Return vs Invested</th></tr>
+              </thead>
+              <tbody id="pctTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px;">Export Results</h3>
+            <p class="card-sub" style="margin:0 0 10px;">Download simulation stats or daily percentile bands as CSV right in your browser.</p>
+            <div class="export-stack">
+              <button type="button" class="btn-secondary" id="dlSummaryBtn">Download Summary CSV</button>
+              <button type="button" class="btn-secondary" id="dlBandsBtn">Download Percentile Bands CSV</button>
+            </div>
+            <div id="targetNote" class="notice-bar" style="margin-top:12px; margin-bottom:0;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Risk & Convergence -->
+      <section class="tab-panel" id="tab-risk">
+        <div class="mini-stats">
+          <div class="kpi"><div class="kpi-label">Chance of ≥10% Drawdown</div><div class="kpi-value" id="dd10Val">—</div></div>
+          <div class="kpi"><div class="kpi-label">Chance of ≥20% Drawdown</div><div class="kpi-value warn" id="dd20Val">—</div></div>
+          <div class="kpi"><div class="kpi-label">Chance of ≥30% Drawdown</div><div class="kpi-value neg" id="dd30Val">—</div></div>
+          <div class="kpi"><div class="kpi-label">MC Std Error (Mean Price)</div><div class="kpi-value" id="mcSeVal">—</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Maximum Peak-to-Trough Drawdown Distribution</h3>
+              <div class="card-sub">Worst drawdown experienced along each simulated path before recovering or ending.</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="ddCanvas" height="280"></canvas>
+            <div class="tooltip" id="ddTip"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px;">Convergence of Expected Price</h3>
+            <div class="card-sub" style="margin-bottom:8px;">Should flatten out as N grows. Green dashed line = theoretical GBM/Merton mean.</div>
+            <canvas id="convMeanCanvas" height="240"></canvas>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:6px;">Convergence of 5th Percentile (VaR Tail)</h3>
+            <div class="card-sub" style="margin-bottom:8px;">Tail percentiles need more paths (5,000+) than the mean to stabilize.</div>
+            <canvas id="convP5Canvas" height="240"></canvas>
+          </div>
+        </div>
+
+        <div class="notice-bar" id="tailSummaryBar"></div>
+      </section>
+
+      <!-- Tab 3: Model Comparison -->
+      <section class="tab-panel" id="tab-compare">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Side-by-Side Comparison of All Models</h3>
+              <div class="card-sub">Same start price, horizon, drift, and random seed. Notice how naive GBM underestimates CVaR tail risk &amp; kurtosis.</div>
+            </div>
+            <button type="button" class="btn-secondary" id="refreshCompareBtn">Re-run Comparison</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Median Price</th>
+                  <th>Expected Price</th>
+                  <th>P5 Price</th>
+                  <th>P95 Price</th>
+                  <th>Prob Profit</th>
+                  <th>VaR 95%</th>
+                  <th>CVaR 95%</th>
+                  <th>Median DD</th>
+                  <th>Kurtosis</th>
+                </tr>
+              </thead>
+              <tbody id="compareTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">Downside Tail Risk: VaR 95% vs CVaR 95% (%)</h3>
+            <canvas id="compareVarCanvas" height="260"></canvas>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">90% Ending Price Range (P5 vs P95)</h3>
+            <canvas id="compareRangeCanvas" height="260"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Accuracy & Backtest -->
+      <section class="tab-panel" id="tab-diag">
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">Calibration &amp; Statistical Diagnostics</h3>
+            <table>
+              <tbody id="diagTableBody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3 class="card-title" style="margin-bottom:8px;">Why This Beats Textbook GBM</h3>
+            <table>
+              <tbody>
+                <tr><td><strong>GARCH(1,1) + t</strong></td><td>Volatility clusters in real markets (calm vs crash regimes) instead of staying flat.</td></tr>
+                <tr><td><strong>Student-t Fat Tails</strong></td><td>Captures extreme crashes &amp; rallies while scaling variance to match historical σ².</td></tr>
+                <tr><td><strong>Bayesian Shrinkage</strong></td><td>Raw historical drift has huge error (±σ/√T). Shrinkage prevents extreme projections.</td></tr>
+                <tr><td><strong>Merton Jumps</strong></td><td>Models sudden earnings/macro gaps with exact drift compensation.</td></tr>
+                <tr><td><strong>Block Bootstrap</strong></td><td>When you upload a CSV, resamples real chunks with zero normality assumptions.</td></tr>
+                <tr><td><strong>Antithetic Variates</strong></td><td>Pairs +Z and −Z paths to slash Monte Carlo sampling noise at the same path count.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Out-of-Sample Holdout Backtest</h3>
+              <div class="card-sub">Works on any live ticker fetched from Vercel API or any uploaded CSV. Tests models on real hidden future prices with zero look-ahead bias.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="btHorizonSelect" style="width:auto;">
+                <option value="63">63-day holdout</option>
+                <option value="126" selected>126-day holdout</option>
+                <option value="252">252-day holdout</option>
+              </select>
+              <button type="button" class="btn-secondary" id="runBacktestBtn">Run Backtest</button>
+            </div>
+          </div>
+          <div id="btStatus" class="card-sub" style="margin-bottom:8px;">Fetch a live ticker or upload a historical CSV (with a <code>Close</code> or <code>Adj Close</code> column) to run a real backtest.</div>
+          <canvas id="btCanvas" height="290" style="display:none;"></canvas>
+          <div style="overflow-x:auto; margin-top:10px;">
+            <table id="btTable" style="display:none;">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Pred Median End</th>
+                  <th>Actual End</th>
+                  <th>CRPS % (lower better)</th>
+                  <th>PIT % (ideal ~50%)</th>
+                  <th>Days in 50% CI</th>
+                  <th>Days in 90% CI</th>
+                </tr>
+              </thead>
+              <tbody id="btTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>Cloud-ready for Vercel — live data via <code>/api/stock</code>, simulations run fast in-browser.</span>
+        <span>Educational &amp; analytical tool only — not financial advice.</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TRADING_DAYS = 252;
+
+      const PRESETS = {
+        AAPL: {
+          name: "Apple (AAPL)", currency: "$", price: 230, target: 265,
+          muMle: 0.24, sigma: 0.26, ewmaSigma: 0.24, years: 5,
+          df: 5.5, alpha: 0.08, beta: 0.88, jumpLam: 1.8, jumpMu: -0.03, jumpSig: 0.04,
+          skew: -0.18, kurt: 3.1,
+        },
+        SPY: {
+          name: "S&P 500 ETF (SPY)", currency: "$", price: 590, target: 650,
+          muMle: 0.145, sigma: 0.175, ewmaSigma: 0.16, years: 5,
+          df: 4.8, alpha: 0.10, beta: 0.87, jumpLam: 2.2, jumpMu: -0.025, jumpSig: 0.03,
+          skew: -0.45, kurt: 5.2,
+        },
+        NVDA: {
+          name: "NVIDIA (NVDA)", currency: "$", price: 140, target: 185,
+          muMle: 0.58, sigma: 0.52, ewmaSigma: 0.48, years: 5,
+          df: 5.2, alpha: 0.09, beta: 0.86, jumpLam: 3.2, jumpMu: 0.01, jumpSig: 0.075,
+          skew: 0.12, kurt: 3.8,
+        },
+        MSFT: {
+          name: "Microsoft (MSFT)", currency: "$", price: 430, target: 490,
+          muMle: 0.22, sigma: 0.25, ewmaSigma: 0.23, years: 5,
+          df: 5.6, alpha: 0.07, beta: 0.89, jumpLam: 1.4, jumpMu: -0.025, jumpSig: 0.04,
+          skew: -0.10, kurt: 2.9,
+        },
+        RELIANCE: {
+          name: "Reliance Ind. (RELIANCE.NS)", currency: "₹", price: 1290, target: 1480,
+          muMle: 0.18, sigma: 0.24, ewmaSigma: 0.22, years: 5,
+          df: 5.4, alpha: 0.08, beta: 0.87, jumpLam: 1.6, jumpMu: -0.02, jumpSig: 0.035,
+          skew: -0.12, kurt: 3.6,
+        },
+        NIFTY: {
+          name: "Nifty 50 (^NSEI)", currency: "₹", price: 24500, target: 27200,
+          muMle: 0.14, sigma: 0.16, ewmaSigma: 0.15, years: 5,
+          df: 4.9, alpha: 0.09, beta: 0.88, jumpLam: 1.5, jumpMu: -0.02, jumpSig: 0.025,
+          skew: -0.38, kurt: 4.8,
+        },
+        BTC: {
+          name: "Bitcoin (BTC-USD)", currency: "$", price: 95000, target: 125000,
+          muMle: 0.65, sigma: 0.62, ewmaSigma: 0.56, years: 5,
+          df: 3.9, alpha: 0.11, beta: 0.84, jumpLam: 4.5, jumpMu: -0.015, jumpSig: 0.085,
+          skew: -0.22, kurt: 6.4,
+        },
+        CUSTOM: {
+          name: "Custom Stock", currency: "$", price: 100, target: 120,
+          muMle: 0.10, sigma: 0.25, ewmaSigma: 0.25, years: 5,
+          df: 6.0, alpha: 0.07, beta: 0.88, jumpLam: 1.5, jumpMu: -0.03, jumpSig: 0.04,
+          skew: 0.0, kurt: 0.0,
+        },
+      };
+
+      const MODEL_SHORT = {
+        garch: "GARCH-t",
+        student_t: "Student-t",
+        merton: "Merton Jump",
+        block_bootstrap: "Block Bootstrap",
+        gbm: "GBM (Baseline)",
+      };
+
+      const state = {
+        csvData: null, // { name, dates, prices, returns, cal }
+        lastResult: null,
+        lastCompare: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // ── Seeded PRNG & Distributions ────────────────────────────────────────
+      function createRNG(seed) {
+        let a = (seed >>> 0) || 1;
+        let spare = null;
+        const rand = () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const normal = () => {
+          if (spare !== null) {
+            const v = spare;
+            spare = null;
+            return v;
+          }
+          let u = 0, v = 0;
+          while (u <= 1e-12) u = rand();
+          v = rand();
+          const mag = Math.sqrt(-2.0 * Math.log(u));
+          spare = mag * Math.sin(2.0 * Math.PI * v);
+          return mag * Math.cos(2.0 * Math.PI * v);
+        };
+        // Marsaglia-Tsang gamma sampler for Student-t
+        const gamma = (shape) => {
+          if (shape < 1) {
+            const u = Math.max(rand(), 1e-12);
+            return gamma(shape + 1) * Math.pow(u, 1 / shape);
+          }
+          const d = shape - 1 / 3;
+          const c = 1 / Math.sqrt(9 * d);
+          while (true) {
+            let x, v;
+            do {
+              x = normal();
+              v = 1 + c * x;
+            } while (v <= 0);
+            v = v * v * v;
+            const u = rand();
+            if (u < 1 - 0.0331 * x * x * x * x) return d * v;
+            if (Math.log(Math.max(u, 1e-12)) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v;
+          }
+        };
+        const studentTUnit = (df) => {
+          const safeDf = Math.max(df, 2.5);
+          const chi2 = 2.0 * gamma(safeDf / 2.0);
+          const z = normal();
+          const raw = z / Math.sqrt(chi2 / safeDf);
+          return raw * Math.sqrt((safeDf - 2.0) / safeDf);
+        };
+        const poisson = (lambda) => {
+          if (lambda <= 0) return 0;
+          if (lambda > 25) return Math.max(0, Math.round(lambda + Math.sqrt(lambda) * normal()));
+          const L = Math.exp(-lambda);
+          let k = 0, p = 1;
+          do {
+            k++;
+            p *= Math.max(rand(), 1e-12);
+          } while (p > L);
+          return k - 1;
+        };
+        return { rand, normal, studentTUnit, poisson };
+      }
+
+      // ── Statistical Helpers ────────────────────────────────────────────────
+      function mean(arr) {
+        let s = 0;
+        for (let i = 0; i < arr.length; i++) s += arr[i];
+        return arr.length ? s / arr.length : 0;
+      }
+
+      function variance(arr, m) {
+        if (arr.length < 2) return 0;
+        const mu = m !== undefined ? m : mean(arr);
+        let s = 0;
+        for (let i = 0; i < arr.length; i++) {
+          const d = arr[i] - mu;
+          s += d * d;
+        }
+        return s / (arr.length - 1);
+      }
+
+      function sortedCopy(arr) {
+        const out = Float64Array.from(arr);
+        out.sort();
+        return out;
+      }
+
+      function quantileSorted(sorted, q) {
+        const n = sorted.length;
+        if (!n) return 0;
+        const pos = q * (n - 1);
+        const lo = Math.floor(pos);
+        const hi = Math.ceil(pos);
+        if (lo === hi) return sorted[lo];
+        return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+      }
+
+      function moments(arr) {
+        const n = arr.length;
+        if (n < 4) return { skew: 0, kurt: 0 };
+        const m = mean(arr);
+        let m2 = 0, m3 = 0, m4 = 0;
+        for (let i = 0; i < n; i++) {
+          const d = arr[i] - m;
+          const d2 = d * d;
+          m2 += d2;
+          m3 += d2 * d;
+          m4 += d2 * d2;
+        }
+        m2 /= n; m3 /= n; m4 /= n;
+        if (m2 <= 1e-18) return { skew: 0, kurt: 0 };
+        const s = Math.sqrt(m2);
+        return { skew: m3 / (s * s * s), kurt: m4 / (m2 * m2) - 3.0 };
+      }
+
+      function shrinkDrift(muMle, sigma, nYears, priorMu = 0.08, priorTau = 0.08) {
+        const se = sigma / Math.sqrt(Math.max(nYears, 1 / TRADING_DAYS));
+        const pVar = priorTau * priorTau;
+        const sVar = se * se;
+        const w = sVar <= 0 ? 1 : pVar / (pVar + sVar);
+        return {
+          muMle,
+          muShrunk: w * muMle + (1 - w) * priorMu,
+          se,
+          weight: w,
+          ciLow: muMle - 1.96 * se,
+          ciHigh: muMle + 1.96 * se,
+        };
+      }
+
+      function fmtMoney(val, sym) {
+        const abs = Math.abs(val);
+        const sign = val < 0 ? "-" : "";
+        if (abs >= 1000) return `${sign}${sym}${val.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+        return `${sign}${sym}${abs.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      }
+
+      function fmtPct(frac, signed = false) {
+        const v = frac * 100;
+        return `${signed && v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+      }
+
+      // ── CSV Calibration (Real Historical Returns) ──────────────────────────
+      function calibrateFromReturns(prices, returns) {
+        const n = returns.length;
+        const nYears = n / TRADING_DAYS;
+        const mDaily = mean(returns);
+        const vDaily = variance(returns, mDaily);
+        const stdDaily = Math.sqrt(vDaily);
+        const annVol = stdDaily * Math.sqrt(TRADING_DAYS);
+        const annArithMu = mDaily * TRADING_DAYS + 0.5 * annVol * annVol;
+
+        // EWMA volatility (lambda = 0.94)
+        const lam = 0.94;
+        let wSum = 0, ewmaVar = 0;
+        for (let i = n - 1, k = 0; i >= 0; i--, k++) {
+          const w = Math.pow(lam, k);
+          if (w < 1e-8) break;
+          const d = returns[i] - mDaily;
+          ewmaVar += w * d * d;
+          wSum += w;
+        }
+        const ewmaVol = Math.sqrt((ewmaVar / Math.max(wSum, 1e-9)) * TRADING_DAYS);
+
+        const mom = moments(returns);
+        // Student-t df from excess kurtosis (clamped safely)
+        const df = mom.kurt > 0.2 ? Math.max(3.0, Math.min(40.0, 4.0 + 6.0 / mom.kurt)) : 30.0;
+
+        // Robust jump detection (MAD 3.5-sigma)
+        const sortedR = sortedCopy(returns);
+        const med = quantileSorted(sortedR, 0.5);
+        const absDev = sortedR.map((x) => Math.abs(x - med)).sort();
+        const robustSig = Math.max(1.4826 * quantileSorted(absDev, 0.5), stdDaily * 0.5, 1e-6);
+        const jumps = [];
+        for (let i = 0; i < n; i++) {
+          if (Math.abs(returns[i] - med) > 3.5 * robustSig) jumps.push(returns[i] - med);
+        }
+        const jumpLam = Math.min(20, jumps.length / Math.max(nYears, 0.2));
+        const jumpMu = jumps.length ? mean(jumps) : -0.025;
+        const jumpSig = jumps.length >= 2 ? Math.sqrt(variance(jumps, jumpMu)) : robustSig * 2;
+
+        // Fast GARCH(1,1) QML grid search on demeaned returns
+        const eps = returns.map((r) => r - mDaily);
+        let bestNll = Infinity, bestA = 0.08, bestB = 0.87;
+        const alphas = [0.03, 0.06, 0.09, 0.12, 0.16];
+        const betas = [0.75, 0.82, 0.87, 0.91, 0.94];
+        for (const a of alphas) {
+          for (const b of betas) {
+            if (a + b >= 0.992) continue;
+            const omega = Math.max(vDaily * (1 - a - b), 1e-10);
+            let v = Math.max(vDaily, 1e-8);
+            let nll = 0;
+            for (let t = 0; t < n; t++) {
+              nll += Math.log(v) + (eps[t] * eps[t]) / v;
+              v = omega + a * eps[t] * eps[t] + b * v;
+              if (v < 1e-9) v = 1e-9;
+            }
+            if (nll < bestNll) {
+              bestNll = nll;
+              bestA = a;
+              bestB = b;
+            }
+          }
+        }
+
+        // Historical max drawdown
+        let peak = prices[0], maxDd = 0;
+        for (let i = 1; i < prices.length; i++) {
+          if (prices[i] > peak) peak = prices[i];
+          const dd = (prices[i] - peak) / peak;
+          if (dd < maxDd) maxDd = dd;
+        }
+
+        return {
+          nObs: n,
+          nYears,
+          muMle: annArithMu,
+          sigma: annVol,
+          ewmaSigma: ewmaVol,
+          df,
+          alpha: bestA,
+          beta: bestB,
+          jumpLam,
+          jumpMu,
+          jumpSig,
+          nJumps: jumps.length,
+          skew: mom.skew,
+          kurt: mom.kurt,
+          histMaxDd: maxDd,
+        };
+      }
+
+      function parseCSV(text, fileName) {
+        const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 30) throw new Error("CSV must have at least 30 rows of price history.");
+        const headers = lines[0].split(",").map((h) => h.replace(/"/g, "").trim().toLowerCase());
+        let dateIdx = headers.findIndex((h) => h.includes("date"));
+        let closeIdx = headers.findIndex((h) => h === "adj close" || h === "adjclose");
+        if (closeIdx < 0) closeIdx = headers.findIndex((h) => h.includes("close") || h.includes("price"));
+        if (closeIdx < 0) throw new Error("Could not find a Close or Adj Close column in CSV.");
+
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(",").map((c) => c.replace(/"/g, "").trim());
+          const p = parseFloat(cols[closeIdx]);
+          if (Number.isFinite(p) && p > 0) {
+            rows.push({ date: dateIdx >= 0 ? cols[dateIdx] : `Day ${i}`, price: p });
+          }
+        }
+        if (rows.length < 30) throw new Error("Not enough valid positive price rows in CSV.");
+
+        // Sort oldest -> newest if date column looks reversed
+        if (rows.length >= 2 && rows[0].date > rows[rows.length - 1].date && /^\d{4}/.test(rows[0].date)) {
+          rows.reverse();
+        }
+        const dates = rows.map((r) => r.date);
+        const prices = rows.map((r) => r.price);
+        const returns = [];
+        for (let i = 1; i < prices.length; i++) {
+          const lr = Math.log(prices[i] / prices[i - 1]);
+          if (Number.isFinite(lr)) returns.push(lr);
+        }
+        const cal = calibrateFromReturns(prices, returns);
+        return { name: fileName.replace(/\.csv$/i, ""), dates, prices, returns, cal };
+      }
+
+      // ── Core Monte Carlo Engine ────────────────────────────────────────────
+      function getConfig() {
+        const presetKey = $("presetSelect").value;
+        const preset = PRESETS[presetKey];
+        const startPrice = Math.max(0.01, parseFloat($("startPriceInput").value) || preset.price);
+        const currency = $("currencySelect").value;
+        const model = $("modelSelect").value;
+        const driftMode = $("driftModeSelect").value;
+        const priorMu = (parseFloat($("priorMuInput").value) || 8.0) / 100;
+        const sigma = Math.max(0.005, (parseFloat($("sigmaRange").value) || 25) / 100);
+        const df = Math.max(2.6, parseFloat($("dfRange").value) || 5.5);
+        const horizon = parseInt($("horizonSelect").value, 10) || 252;
+        const nPaths = parseInt($("pathsSelect").value, 10) || 5000;
+        const antithetic = $("antitheticChk").checked;
+        const fixedSeed = $("fixedSeedChk").checked;
+        const seed = fixedSeed ? (parseInt($("seedInput").value, 10) || 42) : Math.floor(Math.random() * 1e9);
+        const nSample = Math.max(0, Math.min(80, parseInt($("samplePathsInput").value, 10) || 32));
+        const initInv = Math.max(1, parseFloat($("initInvInput").value) || startPrice);
+        const sip = Math.max(0, parseFloat($("sipInput").value) || 0);
+        const portfolioMode = $("portfolioModeChk").checked || sip > 0;
+        const target = Math.max(0, parseFloat($("targetInput").value) || 0);
+        const blockSize = Math.max(2, parseInt($("blockSizeInput").value, 10) || 10);
+        const jumpLam = Math.max(0, parseFloat($("jumpLambdaInput").value) || 0);
+        const jumpMu = (parseFloat($("jumpMuInput").value) || 0) / 100;
+        const jumpSig = state.csvData ? state.csvData.cal.jumpSig : preset.jumpSig;
+        const garchAlpha = Math.max(0, Math.min(0.4, parseFloat($("garchAlphaInput").value) || 0.08));
+        const garchBeta = Math.max(0, Math.min(0.96, parseFloat($("garchBetaInput").value) || 0.88));
+
+        const srcYears = state.csvData ? state.csvData.cal.nYears : preset.years;
+        const srcMuMle = state.csvData ? state.csvData.cal.muMle : preset.muMle;
+        const driftInfo = shrinkDrift(srcMuMle, sigma, srcYears, priorMu, 0.08);
+
+        let mu;
+        if (driftMode === "manual") {
+          mu = (parseFloat($("muRange").value) || 8) / 100;
+        } else if (driftMode === "mle") {
+          mu = driftInfo.muMle;
+        } else if (driftMode === "risk_free") {
+          mu = 0.04;
+        } else {
+          mu = driftInfo.muShrunk;
+        }
+
+        return {
+          assetName: state.csvData ? state.csvData.name : preset.name,
+          preset, currency, startPrice, model, driftMode, priorMu, driftInfo,
+          mu, sigma, df, horizon, nPaths, antithetic, seed, nSample,
+          initInv, sip, portfolioMode, target, blockSize,
+          jumpLam, jumpMu, jumpSig, garchAlpha, garchBeta,
+          histReturns: state.csvData ? state.csvData.returns : null,
+        };
+      }
+
+      function simulateModel(cfg, modelOverride, pathsOverride, storeSamples = true) {
+        const model = modelOverride || cfg.model;
+        const nPaths = pathsOverride || cfg.nPaths;
+        const horizon = cfg.horizon;
+        const dt = 1 / TRADING_DAYS;
+        const sqrtDt = Math.sqrt(dt);
+        const rng = createRNG(cfg.seed);
+
+        const useBlock = model === "block_bootstrap" && cfg.histReturns && cfg.histReturns.length >= 10;
+        const effModel = (model === "block_bootstrap" && !useBlock) ? "student_t" : model;
+
+        const initShares = cfg.portfolioMode ? cfg.initInv / cfg.startPrice : 1.0;
+        const sipAmt = cfg.portfolioMode ? cfg.sip : 0.0;
+        const nSipSteps = sipAmt > 0 ? Math.floor(horizon / 21) : 0;
+        const totalInvested = (cfg.portfolioMode ? cfg.initInv : cfg.startPrice) + nSipSteps * sipAmt;
+
+        // Pre-allocate day-by-day buffers for percentile calculation (compact memory)
+        const stepValues = new Array(horizon + 1);
+        for (let t = 0; t <= horizon; t++) stepValues[t] = new Float64Array(nPaths);
+
+        const finalPrices = new Float64Array(nPaths);
+        const finalValues = new Float64Array(nPaths);
+        const maxDrawdowns = new Float64Array(nPaths);
+        const hitTarget = new Uint8Array(nPaths);
+
+        const nSample = storeSamples ? Math.min(cfg.nSample, nPaths) : 0;
+        const samplePaths = new Array(nSample);
+        const sampleStride = nSample > 0 ? Math.max(1, Math.floor(nPaths / nSample)) : 1;
+
+        // Precompute antithetic pairs when enabled
+        const useAnti = cfg.antithetic && effModel !== "block_bootstrap";
+        const half = useAnti ? Math.ceil(nPaths / 2) : nPaths;
+
+        // Model parameters
+        const gA = cfg.garchAlpha;
+        let gB = cfg.garchBeta;
+        if (gA + gB >= 0.996) gB = 0.996 - gA;
+        const dailyVar = (cfg.sigma * cfg.sigma) / TRADING_DAYS;
+        const gOmega = Math.max(dailyVar * (1 - gA - gB), 1e-10);
+        const maxVar = Math.max(dailyVar * 16, 0.04);
+        const minVar = Math.max(dailyVar * 0.02, 1e-9);
+
+        // Merton jump compensation (match total variance: sigma^2 = diffSigma^2 + lam*(jMu^2 + jSig^2))
+        const jumpComp = Math.exp(cfg.jumpMu + 0.5 * cfg.jumpSig * cfg.jumpSig) - 1;
+        const jumpVarAnn = cfg.jumpLam * (cfg.jumpMu * cfg.jumpMu + cfg.jumpSig * cfg.jumpSig);
+        const diffSigma = Math.sqrt(Math.max(cfg.sigma * cfg.sigma - jumpVarAnn, 0.25 * cfg.sigma * cfg.sigma, 1e-4));
+        const mertonDrift = (cfg.mu - 0.5 * diffSigma * diffSigma - cfg.jumpLam * jumpComp) * dt;
+
+        // Block bootstrap centered returns
+        let centeredHist = null;
+        let pNewBlock = 0.1;
+        if (effModel === "block_bootstrap") {
+          const hr = cfg.histReturns;
+          const hm = mean(hr);
+          const targetDailyLog = (cfg.mu - 0.5 * cfg.sigma * cfg.sigma) * dt;
+          centeredHist = hr.map((r) => r - hm + targetDailyLog);
+          pNewBlock = 1.0 / cfg.blockSize;
+        }
+
+        const innovBuf = useAnti ? new Float64Array(horizon) : null;
+        const jumpBuf = (useAnti && effModel === "merton") ? new Float64Array(horizon) : null;
+
+        let sampleCount = 0;
+        let pIdx = 0;
+
+        for (let g = 0; g < half; g++) {
+          const copies = useAnti && (pIdx + 1 < nPaths) ? 2 : 1;
+
+          // Pre-draw innovations for pair
+          if (useAnti) {
+            if (effModel === "gbm") {
+              for (let t = 0; t < horizon; t++) innovBuf[t] = rng.normal();
+            } else if (effModel === "student_t" || effModel === "garch") {
+              for (let t = 0; t < horizon; t++) innovBuf[t] = rng.studentTUnit(cfg.df);
+            } else if (effModel === "merton") {
+              for (let t = 0; t < horizon; t++) {
+                innovBuf[t] = rng.normal();
+                const nj = rng.poisson(cfg.jumpLam * dt);
+                jumpBuf[t] = nj > 0 ? nj * cfg.jumpMu + Math.sqrt(nj) * cfg.jumpSig * rng.normal() : 0;
+              }
+            }
+          }
+
+          for (let c = 0; c < copies; c++) {
+            const sign = c === 0 ? 1 : -1;
+            let price = cfg.startPrice;
+            let shares = initShares;
+            let value = initShares * price;
+            let peak = value;
+            let maxDd = 0;
+            let touched = cfg.target > 0 && price >= cfg.target;
+            let gVar = dailyVar;
+            let bIdx = centeredHist ? Math.floor(rng.rand() * centeredHist.length) : 0;
+
+            const capture = sampleCount < nSample && (pIdx % sampleStride === 0);
+            const sArr = capture ? new Float64Array(horizon + 1) : null;
+            if (sArr) sArr[0] = cfg.portfolioMode ? value : price;
+            stepValues[0][pIdx] = cfg.portfolioMode ? value : price;
+
+            for (let t = 1; t <= horizon; t++) {
+              let lr = 0;
+              if (effModel === "gbm") {
+                const z = useAnti ? sign * innovBuf[t - 1] : rng.normal();
+                lr = (cfg.mu - 0.5 * cfg.sigma * cfg.sigma) * dt + cfg.sigma * sqrtDt * z;
+              } else if (effModel === "student_t") {
+                const z = useAnti ? sign * innovBuf[t - 1] : rng.studentTUnit(cfg.df);
+                lr = (cfg.mu - 0.5 * cfg.sigma * cfg.sigma) * dt + cfg.sigma * sqrtDt * z;
+              } else if (effModel === "merton") {
+                const z = useAnti ? sign * innovBuf[t - 1] : rng.normal();
+                let j = 0;
+                if (useAnti) {
+                  j = jumpBuf[t - 1];
+                } else {
+                  const nj = rng.poisson(cfg.jumpLam * dt);
+                  if (nj > 0) j = nj * cfg.jumpMu + Math.sqrt(nj) * cfg.jumpSig * rng.normal();
+                }
+                lr = mertonDrift + diffSigma * sqrtDt * z + j;
+              } else if (effModel === "garch") {
+                const z = useAnti ? sign * innovBuf[t - 1] : rng.studentTUnit(cfg.df);
+                const vol = Math.sqrt(gVar);
+                const eps = vol * z;
+                lr = (cfg.mu * dt - 0.5 * gVar) + eps;
+                gVar = gOmega + gA * eps * eps + gB * gVar;
+                if (gVar > maxVar) gVar = maxVar;
+                else if (gVar < minVar) gVar = minVar;
+              } else if (effModel === "block_bootstrap") {
+                if (t > 1) {
+                  if (rng.rand() < pNewBlock) bIdx = Math.floor(rng.rand() * centeredHist.length);
+                  else bIdx = (bIdx + 1) % centeredHist.length;
+                }
+                lr = centeredHist[bIdx];
+              }
+
+              if (lr > 2.0) lr = 2.0;
+              else if (lr < -2.0) lr = -2.0;
+
+              price *= Math.exp(lr);
+              if (cfg.target > 0 && !touched && price >= cfg.target) touched = true;
+
+              if (sipAmt > 0 && t % 21 === 0) {
+                shares += sipAmt / Math.max(price, 1e-9);
+              }
+              value = shares * price;
+              if (value > peak) peak = value;
+              const dd = (value - peak) / peak;
+              if (dd < maxDd) maxDd = dd;
+
+              const tracked = cfg.portfolioMode ? value : price;
+              stepValues[t][pIdx] = tracked;
+              if (sArr) sArr[t] = tracked;
+            }
+
+            if (sArr) samplePaths[sampleCount++] = sArr;
+            finalPrices[pIdx] = price;
+            finalValues[pIdx] = value;
+            maxDrawdowns[pIdx] = maxDd;
+            hitTarget[pIdx] = touched ? 1 : 0;
+            pIdx++;
+          }
+        }
+
+        // Percentile fan bands
+        const bands = {
+          p5: new Float64Array(horizon + 1),
+          p25: new Float64Array(horizon + 1),
+          p50: new Float64Array(horizon + 1),
+          p75: new Float64Array(horizon + 1),
+          p95: new Float64Array(horizon + 1),
+        };
+        for (let t = 0; t <= horizon; t++) {
+          const s = stepValues[t];
+          s.sort();
+          bands.p5[t] = quantileSorted(s, 0.05);
+          bands.p25[t] = quantileSorted(s, 0.25);
+          bands.p50[t] = quantileSorted(s, 0.50);
+          bands.p75[t] = quantileSorted(s, 0.75);
+          bands.p95[t] = quantileSorted(s, 0.95);
+        }
+
+        const trackedFinal = cfg.portfolioMode ? finalValues : finalPrices;
+        const sortedFinal = sortedCopy(trackedFinal);
+        const sortedPrices = sortedCopy(finalPrices);
+        const sortedDd = sortedCopy(maxDrawdowns);
+
+        const expVal = mean(trackedFinal);
+        const expPrice = mean(finalPrices);
+        const stdPrice = Math.sqrt(variance(finalPrices, expPrice));
+        const medianVal = quantileSorted(sortedFinal, 0.5);
+        const years = horizon / TRADING_DAYS;
+
+        // VaR & CVaR on PnL
+        const p5Val = quantileSorted(sortedFinal, 0.05);
+        const p1Val = quantileSorted(sortedFinal, 0.01);
+        let tail5Sum = 0, tail5N = 0, tail1Sum = 0, tail1N = 0, profitN = 0, targetN = 0, touchN = 0;
+        let dd10N = 0, dd20N = 0, dd30N = 0;
+        for (let i = 0; i < nPaths; i++) {
+          const v = trackedFinal[i];
+          if (v <= p5Val) { tail5Sum += v; tail5N++; }
+          if (v <= p1Val) { tail1Sum += v; tail1N++; }
+          if (v > totalInvested) profitN++;
+          if (cfg.target > 0 && finalPrices[i] >= cfg.target) targetN++;
+          if (hitTarget[i]) touchN++;
+          if (maxDrawdowns[i] <= -0.10) dd10N++;
+          if (maxDrawdowns[i] <= -0.20) dd20N++;
+          if (maxDrawdowns[i] <= -0.30) dd30N++;
+        }
+        const cvar95Val = tail5N ? tail5Sum / tail5N : p5Val;
+        const cvar99Val = tail1N ? tail1Sum / tail1N : p1Val;
+
+        const var95Dollar = totalInvested - p5Val;
+        const var95Pct = var95Dollar / totalInvested;
+        const cvar95Dollar = totalInvested - cvar95Val;
+        const cvar95Pct = cvar95Dollar / totalInvested;
+        const var99Pct = (totalInvested - p1Val) / totalInvested;
+        const cvar99Pct = (totalInvested - cvar99Val) / totalInvested;
+
+        // Convergence curve (running mean & P5)
+        const nSteps = Math.min(36, Math.max(8, Math.floor(nPaths / 50)));
+        const convN = [], convMean = [], convP5 = [];
+        for (let i = 1; i <= nSteps; i++) {
+          const k = Math.max(20, Math.round((i / nSteps) * nPaths));
+          const sub = finalPrices.subarray(0, k);
+          convN.push(k);
+          convMean.push(mean(sub));
+          convP5.push(quantileSorted(sortedCopy(sub), 0.05));
+        }
+
+        const pctLevels = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99];
+        const percentiles = pctLevels.map((q) => ({
+          label: `P${Math.round(q * 100)}`,
+          value: quantileSorted(sortedFinal, q),
+        }));
+
+        const mom = moments(finalPrices);
+        const theoMean = cfg.startPrice * Math.exp(cfg.mu * years);
+
+        return {
+          model: effModel,
+          requestedModel: model,
+          bands,
+          samplePaths,
+          trackedFinal,
+          sortedFinal,
+          finalPrices,
+          sortedPrices,
+          maxDrawdowns,
+          sortedDd,
+          totalInvested,
+          expVal,
+          expPrice,
+          medianVal,
+          medianPrice: quantileSorted(sortedPrices, 0.5),
+          p5Price: quantileSorted(sortedPrices, 0.05),
+          p95Price: quantileSorted(sortedPrices, 0.95),
+          expReturnPct: expVal / totalInvested - 1,
+          cagrMedian: Math.pow(Math.max(medianVal / totalInvested, 1e-6), 1 / Math.max(years, 1e-6)) - 1,
+          probProfit: profitN / nPaths,
+          probTarget: cfg.target > 0 ? targetN / nPaths : null,
+          probTouchTarget: cfg.target > 0 ? touchN / nPaths : null,
+          p5Val,
+          cvar95Val,
+          var95Dollar,
+          var95Pct,
+          cvar95Dollar,
+          cvar95Pct,
+          var99Pct,
+          cvar99Pct,
+          medianDd: quantileSorted(sortedDd, 0.5),
+          worst5Dd: quantileSorted(sortedDd, 0.05),
+          probDd10: dd10N / nPaths,
+          probDd20: dd20N / nPaths,
+          probDd30: dd30N / nPaths,
+          mcStdError: stdPrice / Math.sqrt(nPaths),
+          theoMean,
+          termSkew: mom.skew,
+          termKurt: mom.kurt,
+          percentiles,
+          convN,
+          convMean,
+          convP5,
+          usedBootstrapFallback: model === "block_bootstrap" && !useBlock,
+        };
+      }
+
+      // ── Canvas Utilities (HiDPI Crisp Rendering) ───────────────────────────
+      function setupCanvas(canvas, cssHeight) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = cssHeight;
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return { ctx, w, h };
+      }
+
+      function palette() {
+        const light = document.documentElement.getAttribute("data-theme") === "light";
+        return {
+          grid: light ? "rgba(15, 23, 42, 0.08)" : "rgba(148, 163, 184, 0.12)",
+          axis: light ? "#475569" : "#8ea0b8",
+          text: light ? "#0f172a" : "#e5ecf6",
+          sample: light ? "rgba(100, 116, 139, 0.25)" : "rgba(148, 163, 184, 0.22)",
+          band90: light ? "rgba(59, 130, 246, 0.16)" : "rgba(59, 130, 246, 0.16)",
+          band50: light ? "rgba(59, 130, 246, 0.30)" : "rgba(59, 130, 246, 0.28)",
+          ref: light ? "#334155" : "#e2e8f0",
+        };
+      }
+
+      function drawNiceAxes(ctx, pad, w, h, yMin, yMax, yFmt, xLabels) {
+        const pal = palette();
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+        ctx.font = "11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.fillStyle = pal.axis;
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+
+        const yTicks = 5;
+        for (let i = 0; i <= yTicks; i++) {
+          const frac = i / yTicks;
+          const yVal = yMin + (yMax - yMin) * (1 - frac);
+          const y = pad.t + frac * plotH;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(w - pad.r, y);
+          ctx.stroke();
+          ctx.fillText(yFmt(yVal), pad.l - 8, y);
+        }
+
+        if (xLabels && xLabels.length) {
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          for (const lbl of xLabels) {
+            ctx.fillText(lbl.text, pad.l + lbl.frac * plotW, h - pad.b + 8);
+          }
+        }
+      }
+
+      // ── Fan Chart + Interactive Tooltip ────────────────────────────────────
+      function drawFanChart(canvas, tipEl, bands, samplePaths, sym, target, realized = null) {
+        const { ctx, w, h } = setupCanvas(canvas, 390);
+        const pad = { l: 74, r: 22, t: 18, b: 32 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+        const n = bands.p50.length - 1;
+        const pal = palette();
+
+        let yMin = Infinity, yMax = -Infinity;
+        for (let t = 0; t <= n; t++) {
+          if (bands.p5[t] < yMin) yMin = bands.p5[t];
+          if (bands.p95[t] > yMax) yMax = bands.p95[t];
+        }
+        for (const p of samplePaths) {
+          for (let t = 0; t <= n; t++) {
+            if (p[t] < yMin) yMin = p[t];
+            if (p[t] > yMax) yMax = p[t];
+          }
+        }
+        if (realized) {
+          for (let t = 0; t < realized.length; t++) {
+            if (realized[t] < yMin) yMin = realized[t];
+            if (realized[t] > yMax) yMax = realized[t];
+          }
+        }
+        if (target > 0) {
+          yMin = Math.min(yMin, target * 0.96);
+          yMax = Math.max(yMax, target * 1.04);
+        }
+        const span = Math.max(yMax - yMin, 1e-6);
+        yMin = Math.max(0, yMin - span * 0.05);
+        yMax = yMax + span * 0.06;
+
+        const xOf = (t) => pad.l + (t / n) * plotW;
+        const yOf = (v) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+        const xLabels = [];
+        const nXTicks = 6;
+        for (let i = 0; i <= nXTicks; i++) {
+          const frac = i / nXTicks;
+          xLabels.push({ frac, text: `Day ${Math.round(frac * n)}` });
+        }
+        drawNiceAxes(ctx, pad, w, h, yMin, yMax, (v) => fmtMoney(v, sym), xLabels);
+
+        // Helper to fill band
+        const fillBand = (upper, lower, color) => {
+          ctx.beginPath();
+          for (let t = 0; t <= n; t++) {
+            const x = xOf(t), y = yOf(upper[t]);
+            if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          for (let t = n; t >= 0; t--) {
+            ctx.lineTo(xOf(t), yOf(lower[t]));
+          }
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+        };
+        fillBand(bands.p95, bands.p5, pal.band90);
+        fillBand(bands.p75, bands.p25, pal.band50);
+
+        // Sample paths
+        ctx.strokeStyle = pal.sample;
+        ctx.lineWidth = 0.85;
+        for (const p of samplePaths) {
+          ctx.beginPath();
+          for (let t = 0; t <= n; t++) {
+            const x = xOf(t), y = yOf(p[t]);
+            if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Median line
+        ctx.strokeStyle = "#3b82f6";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        for (let t = 0; t <= n; t++) {
+          const x = xOf(t), y = yOf(bands.p50[t]);
+          if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // Target line
+        if (target > 0) {
+          const yt = yOf(target);
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, yt);
+          ctx.lineTo(w - pad.r, yt);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = "#10b981";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(`Target ${fmtMoney(target, sym)}`, pad.l + 6, yt - 3);
+        }
+
+        // Realized line for backtest
+        if (realized) {
+          ctx.strokeStyle = "#ef4444";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let t = 0; t < realized.length; t++) {
+            const x = xOf(t), y = yOf(realized[t]);
+            if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Hover tooltip
+        if (tipEl) {
+          canvas.onmousemove = (e) => {
+            const r = canvas.getBoundingClientRect();
+            const mx = e.clientX - r.left;
+            if (mx < pad.l || mx > w - pad.r) { tipEl.style.display = "none"; return; }
+            const t = Math.max(0, Math.min(n, Math.round(((mx - pad.l) / plotW) * n)));
+            tipEl.innerHTML =
+              `<strong>Day ${t}</strong> (${(t / TRADING_DAYS).toFixed(2)}y)<br>` +
+              `<span style="color:#60a5fa">P95:</span> ${fmtMoney(bands.p95[t], sym)}<br>` +
+              `<span style="color:#93c5fd">P75:</span> ${fmtMoney(bands.p75[t], sym)}<br>` +
+              `<strong>P50: ${fmtMoney(bands.p50[t], sym)}</strong><br>` +
+              `<span style="color:#93c5fd">P25:</span> ${fmtMoney(bands.p25[t], sym)}<br>` +
+              `<span style="color:#f59e0b">P5:</span>  ${fmtMoney(bands.p5[t], sym)}` +
+              (realized ? `<br><span style="color:#ef4444">Actual:</span> ${fmtMoney(realized[t], sym)}` : "");
+            tipEl.style.display = "block";
+            const left = mx + 16 + 170 > w ? mx - 175 : mx + 16;
+            tipEl.style.left = `${left}px`;
+            tipEl.style.top = `16px`;
+          };
+          canvas.onmouseleave = () => { tipEl.style.display = "none"; };
+        }
+      }
+
+      // ── Histogram with KDE & Markers ───────────────────────────────────────
+      function drawHistogram(canvas, tipEl, sortedData, sym, markers, color, isPercent = false, cssH = 300) {
+        const { ctx, w, h } = setupCanvas(canvas, cssH);
+        const pad = { l: 56, r: 22, t: 28, b: 32 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+        const n = sortedData.length;
+        const lo = quantileSorted(sortedData, 0.004);
+        const hi = quantileSorted(sortedData, 0.996);
+        const span = Math.max(hi - lo, 1e-6);
+        const bins = 48;
+        const binW = span / bins;
+        const counts = new Float64Array(bins);
+
+        for (let i = 0; i < n; i++) {
+          const x = sortedData[i];
+          if (x < lo || x > hi) continue;
+          const idx = Math.min(bins - 1, Math.floor((x - lo) / binW));
+          counts[idx]++;
+        }
+
+        let maxCount = 1;
+        for (let i = 0; i < bins; i++) if (counts[i] > maxCount) maxCount = counts[i];
+
+        const fmtX = (v) => (isPercent ? `${(v * 100).toFixed(0)}%` : fmtMoney(v, sym));
+        const xLabels = [];
+        for (let i = 0; i <= 5; i++) {
+          const f = i / 5;
+          xLabels.push({ frac: f, text: fmtX(lo + f * span) });
+        }
+        drawNiceAxes(ctx, pad, w, h, 0, maxCount / n * 100 * 1.15, (v) => `${v.toFixed(1)}%`, xLabels);
+
+        const barPxW = plotW / bins;
+        ctx.fillStyle = color;
+        for (let i = 0; i < bins; i++) {
+          const bh = (counts[i] / (maxCount * 1.15)) * plotH;
+          ctx.fillRect(pad.l + i * barPxW + 0.5, pad.t + plotH - bh, Math.max(1, barPxW - 1.2), bh);
+        }
+
+        // Smooth Gaussian KDE overlay (only on price/value histograms)
+        if (!isPercent && n > 50) {
+          const sd = Math.sqrt(variance(sortedData));
+          const bw = Math.max(1.06 * sd * Math.pow(n, -0.2), binW * 0.8);
+          // Subsample for speed
+          const step = Math.max(1, Math.floor(n / 250));
+          const sub = [];
+          for (let i = 0; i < n; i += step) sub.push(sortedData[i]);
+          const kdePts = 100;
+          const kdeY = new Float64Array(kdePts);
+          for (let k = 0; k < kdePts; k++) {
+            const x = lo + (k / (kdePts - 1)) * span;
+            let sum = 0;
+            for (const xi of sub) {
+              const u = (x - xi) / bw;
+              sum += Math.exp(-0.5 * u * u);
+            }
+            kdeY[k] = (sum / (sub.length * bw * Math.sqrt(2 * Math.PI))) * binW * n;
+          }
+          ctx.strokeStyle = "#93c5fd";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < kdePts; k++) {
+            const x = pad.l + (k / (kdePts - 1)) * plotW;
+            const y = pad.t + plotH - (kdeY[k] / (maxCount * 1.15)) * plotH;
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Reference markers
+        for (const m of markers) {
+          if (m.val < lo || m.val > hi) continue;
+          const mx = pad.l + ((m.val - lo) / span) * plotW;
+          ctx.save();
+          ctx.setLineDash(m.dash || [5, 4]);
+          ctx.strokeStyle = m.color;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(mx, pad.t);
+          ctx.lineTo(mx, pad.t + plotH);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = m.color;
+          ctx.font = "bold 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.textAlign = mx > w - 120 ? "right" : "left";
+          ctx.textBaseline = "bottom";
+          ctx.fillText(m.label, mx + (mx > w - 120 ? -4 : 4), pad.t - 4 + (m.yOff || 0));
+        }
+
+        if (tipEl) {
+          canvas.onmousemove = (e) => {
+            const r = canvas.getBoundingClientRect();
+            const mx = e.clientX - r.left;
+            if (mx < pad.l || mx > w - pad.r) { tipEl.style.display = "none"; return; }
+            const idx = Math.max(0, Math.min(bins - 1, Math.floor((mx - pad.l) / barPxW)));
+            const bLo = lo + idx * binW;
+            const bHi = bLo + binW;
+            const pct = (counts[idx] / n) * 100;
+            tipEl.innerHTML = `<strong>${fmtX(bLo)} – ${fmtX(bHi)}</strong><br>Paths: ${counts[idx]} (${pct.toFixed(1)}%)`;
+            tipEl.style.display = "block";
+            tipEl.style.left = `${mx + 14 + 170 > w ? mx - 175 : mx + 14}px`;
+            tipEl.style.top = `14px`;
+          };
+          canvas.onmouseleave = () => { tipEl.style.display = "none"; };
+        }
+      }
+
+      // ── Simple Line Chart (Convergence) ────────────────────────────────────
+      function drawLineChart(canvas, xs, ys, sym, color, refLine = null) {
+        const { ctx, w, h } = setupCanvas(canvas, 240);
+        const pad = { l: 68, r: 18, t: 18, b: 30 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+
+        let yMin = Math.min(...ys), yMax = Math.max(...ys);
+        if (refLine !== null) {
+          yMin = Math.min(yMin, refLine);
+          yMax = Math.max(yMax, refLine);
+        }
+        const span = Math.max(yMax - yMin, Math.max(Math.abs(yMax) * 0.02, 1));
+        yMin -= span * 0.18;
+        yMax += span * 0.18;
+
+        const xLabels = [
+          { frac: 0, text: `${xs[0]}` },
+          { frac: 0.5, text: `${xs[Math.floor(xs.length / 2)]} paths` },
+          { frac: 1, text: `${xs[xs.length - 1]}` },
+        ];
+        drawNiceAxes(ctx, pad, w, h, yMin, yMax, (v) => fmtMoney(v, sym), xLabels);
+
+        const xOf = (i) => pad.l + (i / Math.max(xs.length - 1, 1)) * plotW;
+        const yOf = (v) => pad.t + (1 - (v - yMin) / (yMax - yMin)) * plotH;
+
+        if (refLine !== null) {
+          const yr = yOf(refLine);
+          ctx.save();
+          ctx.setLineDash([6, 4]);
+          ctx.strokeStyle = "#10b981";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, yr);
+          ctx.lineTo(w - pad.r, yr);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < ys.length; i++) {
+          const x = xOf(i), y = yOf(ys[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // ── Grouped Bar Chart (Model Comparison) ───────────────────────────────
+      function drawGroupedBars(canvas, labels, seriesA, seriesB, labelA, labelB, colorA, colorB, yFmt) {
+        const { ctx, w, h } = setupCanvas(canvas, 260);
+        const pad = { l: 64, r: 16, t: 26, b: 42 };
+        const plotW = w - pad.l - pad.r;
+        const plotH = h - pad.t - pad.b;
+
+        const maxV = Math.max(...seriesA, ...seriesB, 1) * 1.15;
+        const minV = Math.min(0, ...seriesA, ...seriesB);
+        const xLabels = labels.map((t, i) => ({ frac: (i + 0.5) / labels.length, text: t }));
+        drawNiceAxes(ctx, pad, w, h, minV, maxV, yFmt, xLabels);
+
+        const groupW = plotW / labels.length;
+        const barW = Math.min(28, groupW * 0.32);
+        const yZero = pad.t + (1 - (0 - minV) / (maxV - minV)) * plotH;
+
+        for (let i = 0; i < labels.length; i++) {
+          const cx = pad.l + (i + 0.5) * groupW;
+          const yA = pad.t + (1 - (seriesA[i] - minV) / (maxV - minV)) * plotH;
+          const yB = pad.t + (1 - (seriesB[i] - minV) / (maxV - minV)) * plotH;
+          ctx.fillStyle = colorA;
+          ctx.fillRect(cx - barW - 2, Math.min(yA, yZero), barW, Math.abs(yZero - yA));
+          ctx.fillStyle = colorB;
+          ctx.fillRect(cx + 2, Math.min(yB, yZero), barW, Math.abs(yZero - yB));
+        }
+
+        // Top legend
+        ctx.font = "11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillStyle = colorA;
+        ctx.fillRect(pad.l, 6, 10, 10);
+        ctx.fillStyle = palette().axis;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(labelA, pad.l + 14, 5);
+        ctx.fillStyle = colorB;
+        ctx.fillRect(pad.l + 100, 6, 10, 10);
+        ctx.fillStyle = palette().axis;
+        ctx.fillText(labelB, pad.l + 114, 5);
+      }
+
+      // ── Render UI ──────────────────────────────────────────────────────────
+      function renderAll() {
+        const t0 = performance.now();
+        const cfg = getConfig();
+        const res = simulateModel(cfg);
+        const elapsed = Math.round(performance.now() - t0);
+        state.lastResult = { cfg, res };
+
+        const sym = cfg.currency;
+        $("heroTitle").textContent = `${cfg.assetName} — Monte Carlo Simulator`;
+        $("heroSub").textContent =
+          `${MODEL_SHORT[res.model]} · μ=${(cfg.mu * 100).toFixed(2)}% · σ=${(cfg.sigma * 100).toFixed(1)}% · ${cfg.horizon} trading days · ${cfg.nPaths.toLocaleString()} paths`;
+        $("runBadge").textContent = `Simulated in ${elapsed} ms`;
+
+        const driftNote =
+          cfg.driftMode === "shrunk"
+            ? `Empirical-Bayes drift shrunk raw MLE <strong>${fmtPct(cfg.driftInfo.muMle)}</strong> (±${fmtPct(cfg.driftInfo.se)} SE) → <strong>${fmtPct(cfg.driftInfo.muShrunk)}</strong> (weight ${cfg.driftInfo.weight.toFixed(2)}).`
+            : `Using <strong>${cfg.driftMode}</strong> drift mode: μ = <strong>${fmtPct(cfg.mu)}</strong>.`;
+        const fbNote = res.usedBootstrapFallback
+          ? ` <strong>Note:</strong> Block Bootstrap needs uploaded CSV history — fell back to Student-t.`
+          : "";
+        $("diagBanner").innerHTML = `${driftNote} Antithetic variates: <strong>${cfg.antithetic ? "ON" : "OFF"}</strong>.${fbNote}`;
+
+        // KPIs
+        $("kpi1Label").textContent = cfg.portfolioMode ? "Expected Portfolio" : "Expected Price";
+        $("kpi1Val").textContent = fmtMoney(res.expVal, sym);
+        $("kpi1Delta").textContent = `${fmtPct(res.expReturnPct, true)} vs invested`;
+        $("kpi1Delta").className = `kpi-delta ${res.expReturnPct >= 0 ? "pos" : "neg"}`;
+
+        $("kpi2Val").textContent = fmtMoney(res.medianVal, sym);
+        $("kpi2Delta").textContent = `${fmtPct(res.cagrMedian, true)} ann. CAGR`;
+
+        $("kpi3Val").textContent = fmtPct(res.probProfit);
+        $("kpi3Val").className = `kpi-value ${res.probProfit >= 0.5 ? "pos" : "neg"}`;
+        $("kpi3Delta").textContent = res.probTouchTarget !== null ? `Touch target: ${fmtPct(res.probTouchTarget)}` : `Invested: ${fmtMoney(res.totalInvested, sym)}`;
+
+        $("kpi4Val").textContent = fmtPct(res.var95Pct);
+        $("kpi4Delta").textContent = `-${fmtMoney(Math.max(0, res.var95Dollar), sym)}`;
+
+        $("kpi5Val").textContent = fmtPct(res.cvar95Pct);
+        $("kpi5Delta").textContent = `-${fmtMoney(Math.max(0, res.cvar95Dollar), sym)}`;
+
+        $("kpi6Val").textContent = fmtPct(res.medianDd);
+        $("kpi6Delta").textContent = `Worst 5%: ${fmtPct(res.worst5Dd)}`;
+
+        // Tab 1 charts & tables
+        $("fanTitle").textContent = cfg.portfolioMode
+          ? `Simulated Portfolio Value Trajectory (Invested ${fmtMoney(res.totalInvested, sym)})`
+          : `Simulated Stock Price Trajectory (${MODEL_SHORT[res.model]})`;
+
+        drawFanChart(
+          $("fanCanvas"),
+          $("fanTip"),
+          res.bands,
+          res.samplePaths,
+          sym,
+          cfg.portfolioMode ? 0 : cfg.target
+        );
+
+        const markers = [
+          { val: res.totalInvested, color: palette().ref, label: `Start`, dash: [3, 3] },
+          { val: res.medianVal, color: "#3b82f6", label: `P50`, dash: [], yOff: 12 },
+          { val: res.p5Val, color: "#f59e0b", label: `P5`, dash: [5, 4] },
+          { val: res.cvar95Val, color: "#ef4444", label: `CVaR95`, dash: [5, 4], yOff: 12 },
+        ];
+        if (!cfg.portfolioMode && cfg.target > 0) {
+          markers.push({ val: cfg.target, color: "#10b981", label: `Target`, dash: [5, 4] });
+        }
+        drawHistogram($("histCanvas"), $("histTip"), res.sortedFinal, sym, markers, "rgba(59, 130, 246, 0.56)", false, 300);
+
+        $("pctTableBody").innerHTML = res.percentiles
+          .map((p) => {
+            const ret = p.value / res.totalInvested - 1;
+            const cls = ret >= 0 ? "pos" : "neg";
+            return `<tr><td><strong>${p.label}</strong></td><td>${fmtMoney(p.value, sym)}</td><td class="${cls}">${fmtPct(ret, true)}</td></tr>`;
+          })
+          .join("");
+
+        $("targetNote").innerHTML = cfg.target > 0
+          ? `Target share price <strong>${fmtMoney(cfg.target, sym)}</strong>: <strong>${fmtPct(res.probTarget)}</strong> chance finishing at or above target · <strong>${fmtPct(res.probTouchTarget)}</strong> chance touching it at any point.`
+          : `Set a target share price in the sidebar under <strong>Portfolio, SIP &amp; Target Price</strong> to compute hit probabilities.`;
+
+        // Tab 2 Risk & Convergence
+        $("dd10Val").textContent = fmtPct(res.probDd10);
+        $("dd20Val").textContent = fmtPct(res.probDd20);
+        $("dd30Val").textContent = fmtPct(res.probDd30);
+        $("mcSeVal").textContent = `±${fmtMoney(res.mcStdError, sym)}`;
+
+        drawHistogram(
+          $("ddCanvas"),
+          $("ddTip"),
+          res.sortedDd,
+          sym,
+          [
+            { val: res.medianDd, color: "#e2e8f0", label: `Median ${fmtPct(res.medianDd)}`, dash: [] },
+            { val: res.worst5Dd, color: "#f59e0b", label: `Worst 5% (${fmtPct(res.worst5Dd)})`, dash: [5, 4] },
+          ],
+          "rgba(239, 68, 68, 0.62)",
+          true,
+          280
+        );
+        drawLineChart(
+          $("convMeanCanvas"),
+          res.convN,
+          res.convMean,
+          sym,
+          "#3b82f6",
+          (res.model === "gbm" || res.model === "merton") ? res.theoMean : null
+        );
+        drawLineChart($("convP5Canvas"), res.convN, res.convP5, sym, "#f59e0b");
+
+        $("tailSummaryBar").innerHTML =
+          `<strong>Extreme Tail Risk:</strong> VaR 99% = <strong>${fmtPct(res.var99Pct)}</strong> · ` +
+          `CVaR 99% = <strong>${fmtPct(res.cvar99Pct)}</strong> · ` +
+          `Terminal Skew = <strong>${res.termSkew.toFixed(2)}</strong> · ` +
+          `Terminal Excess Kurtosis = <strong>${res.termKurt.toFixed(2)}</strong> · ` +
+          `Theoretical GBM Mean = <strong>${fmtMoney(res.theoMean, sym)}</strong>`;
+
+        // Tab 4 Diagnostics
+        const pInfo = state.csvData ? state.csvData.cal : cfg.preset;
+        $("diagTableBody").innerHTML = [
+          ["Data Source", state.csvData ? `CSV (${state.csvData.cal.nObs} trading days)` : `${cfg.preset.name} Preset`],
+          ["Raw Historical Drift (μ_MLE)", `${fmtPct(cfg.driftInfo.muMle)} (95% CI: ${fmtPct(cfg.driftInfo.ciLow)} to ${fmtPct(cfg.driftInfo.ciHigh)})`],
+          ["Shrunk Drift (Empirical-Bayes)", `${fmtPct(cfg.driftInfo.muShrunk)} (prior=${fmtPct(cfg.priorMu)}, weight=${cfg.driftInfo.weight.toFixed(2)})`],
+          ["Annualized Volatility (σ)", fmtPct(cfg.sigma)],
+          ["Student-t Degrees of Freedom (ν)", cfg.df.toFixed(1)],
+          ["GARCH(1,1) Persistence (α + β)", `${(cfg.garchAlpha + cfg.garchBeta).toFixed(3)} (α=${cfg.garchAlpha.toFixed(2)}, β=${cfg.garchBeta.toFixed(2)})`],
+          ["Merton Jumps / Year (λ)", `${cfg.jumpLam.toFixed(2)}/yr (avg=${fmtPct(cfg.jumpMu)})`],
+          ["Daily Return Skew / Kurtosis", `${pInfo.skew.toFixed(2)} / ${pInfo.kurt.toFixed(2)} (Normal = 0 / 0)`],
+          ...(state.csvData ? [["Historical Max Drawdown", fmtPct(state.csvData.cal.histMaxDd)]] : []),
+        ]
+          .map(([k, v]) => `<tr><td>${k}</td><td><strong>${v}</strong></td></tr>`)
+          .join("");
+
+        // Re-render comparison tab if visible
+        if ($("tab-compare").classList.contains("active")) renderComparison();
+      }
+
+      function renderComparison() {
+        const cfg = getConfig();
+        const models = cfg.histReturns
+          ? ["garch", "student_t", "block_bootstrap", "merton", "gbm"]
+          : ["garch", "student_t", "merton", "gbm"];
+        const nComp = Math.min(cfg.nPaths, 4000);
+        const rows = models.map((m) => simulateModel(cfg, m, nComp, false));
+        state.lastCompare = rows;
+
+        const sym = cfg.currency;
+        $("compareTableBody").innerHTML = rows
+          .map((r) => {
+            const hl = r.model === cfg.model ? "highlight" : "";
+            return `<tr class="${hl}">
+              <td>${MODEL_SHORT[r.model]}</td>
+              <td>${fmtMoney(r.medianPrice, sym)}</td>
+              <td>${fmtMoney(r.expPrice, sym)}</td>
+              <td>${fmtMoney(r.p5Price, sym)}</td>
+              <td>${fmtMoney(r.p95Price, sym)}</td>
+              <td>${fmtPct(r.probProfit)}</td>
+              <td class="warn">${fmtPct(r.var95Pct)}</td>
+              <td class="neg">${fmtPct(r.cvar95Pct)}</td>
+              <td class="neg">${fmtPct(r.medianDd)}</td>
+              <td>${r.termKurt.toFixed(2)}</td>
+            </tr>`;
+          })
+          .join("");
+
+        const names = rows.map((r) => MODEL_SHORT[r.model]);
+        drawGroupedBars(
+          $("compareVarCanvas"),
+          names,
+          rows.map((r) => r.var95Pct * 100),
+          rows.map((r) => r.cvar95Pct * 100),
+          "VaR 95%",
+          "CVaR 95%",
+          "#f59e0b",
+          "#ef4444",
+          (v) => `${v.toFixed(0)}%`
+        );
+        drawGroupedBars(
+          $("compareRangeCanvas"),
+          names,
+          rows.map((r) => r.p5Price),
+          rows.map((r) => r.p95Price),
+          "P5 Price",
+          "P95 Price",
+          "#64748b",
+          "#3b82f6",
+          (v) => fmtMoney(v, sym)
+        );
+      }
+
+      function runBacktest() {
+        if (!state.csvData) {
+          $("btStatus").innerHTML = `<span style="color:var(--amber)">Please upload a historical CSV file first in the sidebar (must contain at least ~260+ rows).</span>`;
+          return;
+        }
+        const H = parseInt($("btHorizonSelect").value, 10) || 126;
+        const { prices, returns } = state.csvData;
+        if (prices.length < 180 + H) {
+          $("btStatus").innerHTML = `<span style="color:var(--red)">Need at least ${180 + H} trading days for a ${H}-day backtest (your CSV has ${prices.length}).</span>`;
+          return;
+        }
+
+        const splitIdx = prices.length - H - 1;
+        const trainPrices = prices.slice(0, splitIdx + 1);
+        const testPrices = prices.slice(splitIdx);
+        const trainReturns = returns.slice(0, splitIdx);
+        const cal = calibrateFromReturns(trainPrices, trainReturns);
+        const driftInfo = shrinkDrift(cal.muMle, cal.ewmaSigma, cal.nYears, 0.08, 0.08);
+        const baseCfg = {
+          ...getConfig(),
+          startPrice: trainPrices[trainPrices.length - 1],
+          horizon: H,
+          mu: driftInfo.muShrunk,
+          sigma: cal.ewmaSigma,
+          df: cal.df,
+          garchAlpha: cal.alpha,
+          garchBeta: cal.beta,
+          jumpLam: cal.jumpLam,
+          jumpMu: cal.jumpMu,
+          jumpSig: cal.jumpSig,
+          histReturns: trainReturns,
+          portfolioMode: false,
+          sip: 0,
+          target: 0,
+          nPaths: 2500,
+        };
+
+        const models = ["garch", "student_t", "block_bootstrap", "merton", "gbm"];
+        const realizedEnd = testPrices[testPrices.length - 1];
+        const btRows = [];
+        let plotRes = null;
+
+        for (const m of models) {
+          const r = simulateModel(baseCfg, m, 2500, true);
+          if (m === "garch") plotRes = r;
+          // CRPS approximation (O(m log m) subsampled)
+          const sub = Array.from(r.sortedPrices.filter((_, i) => i % 8 === 0));
+          const term1 = mean(r.finalPrices.map((x) => Math.abs(x - realizedEnd)));
+          let wSum = 0;
+          const ms = sub.length;
+          for (let i = 0; i < ms; i++) wSum += (2 * i - ms + 1) * sub[i];
+          const crpsPct = Math.max(0, term1 - wSum / (ms * ms)) / baseCfg.startPrice * 100;
+
+          let in50 = 0, in90 = 0, leCount = 0;
+          for (let t = 1; t <= H; t++) {
+            const p = testPrices[t];
+            if (p >= r.bands.p25[t] && p <= r.bands.p75[t]) in50++;
+            if (p >= r.bands.p5[t] && p <= r.bands.p95[t]) in90++;
+          }
+          for (let i = 0; i < r.finalPrices.length; i++) if (r.finalPrices[i] <= realizedEnd) leCount++;
+
+          btRows.push({
+            name: MODEL_SHORT[m],
+            predMed: r.medianPrice,
+            crpsPct,
+            pit: (leCount / r.finalPrices.length) * 100,
+            cov50: (in50 / H) * 100,
+            cov90: (in90 / H) * 100,
+          });
+        }
+        btRows.sort((a, b) => a.crpsPct - b.crpsPct);
+
+        $("btStatus").textContent = `Trained strictly on first ${trainPrices.length} days, tested on hidden last ${H} days (red line = actual realized price, shaded fan = GARCH-t forecast).`;
+        $("btCanvas").style.display = "block";
+        $("btTable").style.display = "table";
+        drawFanChart($("btCanvas"), null, plotRes.bands, [], baseCfg.currency, 0, testPrices);
+        $("btTableBody").innerHTML = btRows
+          .map((r) => `<tr>
+            <td><strong>${r.name}</strong></td>
+            <td>${fmtMoney(r.predMed, baseCfg.currency)}</td>
+            <td>${fmtMoney(realizedEnd, baseCfg.currency)}</td>
+            <td>${r.crpsPct.toFixed(2)}%</td>
+            <td>${r.pit.toFixed(1)}%</td>
+            <td>${r.cov50.toFixed(1)}%</td>
+            <td>${r.cov90.toFixed(1)}%</td>
+          </tr>`)
+          .join("");
+      }
+
+      // ── CSV Downloads ──────────────────────────────────────────────────────
+      function downloadFile(name, content) {
+        const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        $("currencySelect").value = p.currency;
+        $("startPriceInput").value = p.price;
+        $("targetInput").value = p.target;
+        $("initInvInput").value = Math.max(1000, Math.round(p.price * 10));
+        const d = shrinkDrift(p.muMle, p.ewmaSigma, p.years, (parseFloat($("priorMuInput").value) || 8) / 100, 0.08);
+        $("muRange").value = (d.muShrunk * 100).toFixed(1);
+        $("muVal").textContent = `${(d.muShrunk * 100).toFixed(1)}%`;
+        $("sigmaRange").value = (p.ewmaSigma * 100).toFixed(1);
+        $("sigmaVal").textContent = `${(p.ewmaSigma * 100).toFixed(1)}%`;
+        $("dfRange").value = p.df;
+        $("dfVal").textContent = p.df.toFixed(1);
+        $("garchAlphaInput").value = p.alpha;
+        $("garchBetaInput").value = p.beta;
+        $("jumpLambdaInput").value = p.jumpLam;
+        $("jumpMuInput").value = (p.jumpMu * 100).toFixed(1);
+      }
+
+      // ── Wire Events ────────────────────────────────────────────────────────
+      $("presetSelect").addEventListener("change", () => {
+        state.csvData = null;
+        $("csvStatus").style.display = "none";
+        applyPreset($("presetSelect").value);
+        renderAll();
+      });
+
+      $("csvInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = parseCSV(String(reader.result), file.name);
+            applyHistoricalSeries(parsed, `${file.name} (${parsed.cal.nObs}d calibrated)`, "csv");
+          } catch (err) {
+            alert(`CSV Error: ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      function applyHistoricalSeries(parsed, badgeText, sourceKind) {
+        state.csvData = parsed;
+        const c = parsed.cal;
+        const lastPrice = parsed.prices[parsed.prices.length - 1];
+        $("startPriceInput").value = lastPrice.toFixed(2);
+        $("targetInput").value = (lastPrice * 1.15).toFixed(2);
+        $("initInvInput").value = Math.max(1000, Math.round(lastPrice * 10));
+        $("sigmaRange").value = (c.ewmaSigma * 100).toFixed(1);
+        $("sigmaVal").textContent = `${(c.ewmaSigma * 100).toFixed(1)}%`;
+        $("dfRange").value = c.df.toFixed(1);
+        $("dfVal").textContent = c.df.toFixed(1);
+        $("garchAlphaInput").value = c.alpha;
+        $("garchBetaInput").value = c.beta;
+        $("jumpLambdaInput").value = c.jumpLam.toFixed(1);
+        $("jumpMuInput").value = (c.jumpMu * 100).toFixed(1);
+
+        const priorMu = (parseFloat($("priorMuInput").value) || 8) / 100;
+        const d = shrinkDrift(c.muMle, c.ewmaSigma, c.nYears, priorMu, 0.08);
+        $("muRange").value = (d.muShrunk * 100).toFixed(1);
+        $("muVal").textContent = `${(d.muShrunk * 100).toFixed(1)}%`;
+        $("driftModeSelect").value = "shrunk";
+
+        if (sourceKind === "csv") {
+          $("csvStatusText").textContent = badgeText;
+          $("csvStatus").style.display = "flex";
+          $("modelSelect").value = "block_bootstrap";
+        } else {
+          $("csvStatus").style.display = "none";
+          $("liveStatus").textContent = badgeText;
+          $("liveStatus").className = "live-status ok";
+        }
+        $("btStatus").textContent = `Ready — ${c.nObs + 1} trading days loaded for ${parsed.name}. Click "Run Backtest" to score all 5 models.`;
+        renderAll();
+      }
+
+      async function fetchLiveTicker(silentOnFail = false) {
+        const ticker = ($("liveTickerInput").value || "AAPL").trim().toUpperCase();
+        const range = $("liveRangeSelect").value || "5y";
+        const btn = $("fetchLiveBtn");
+        const status = $("liveStatus");
+
+        if (location.protocol === "file:") {
+          if (!silentOnFail) {
+            status.textContent = "Live /api/stock activates once hosted on Vercel. Using presets or CSV upload for now.";
+            status.className = "live-status err";
+          }
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = `Fetching ${ticker}...`;
+        status.textContent = `Loading ${range.toUpperCase()} adjusted history for ${ticker}...`;
+        status.className = "live-status";
+
+        try {
+          const resp = await fetch(`/api/stock?ticker=${encodeURIComponent(ticker)}&range=${encodeURIComponent(range)}`);
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+
+          const returns = [];
+          for (let i = 1; i < data.prices.length; i++) {
+            const lr = Math.log(data.prices[i] / data.prices[i - 1]);
+            if (Number.isFinite(lr)) returns.push(lr);
+          }
+          const cal = calibrateFromReturns(data.prices, returns);
+          const sym = ["$", "₹", "€", "£"].includes(data.symbol) ? data.symbol : "$";
+          $("currencySelect").value = sym;
+          const label = `${data.name} (${data.ticker})`;
+          applyHistoricalSeries(
+            { name: label, dates: data.dates, prices: data.prices, returns, cal },
+            `Live: ${data.ticker} · ${data.prices.length} days · ${data.currency}`,
+            "live"
+          );
+        } catch (err) {
+          if (!silentOnFail) {
+            status.textContent = `Could not fetch ${ticker}: ${err.message}. Using preset/CSV fallback.`;
+            status.className = "live-status err";
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Fetch Live Market Data";
+        }
+      }
+
+      $("fetchLiveBtn").addEventListener("click", () => fetchLiveTicker(false));
+      $("liveTickerInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); fetchLiveTicker(false); }
+      });
+      $("liveRangeSelect").addEventListener("change", () => {
+        if (location.protocol !== "file:") fetchLiveTicker(true);
+      });
+
+      $("csvClearBtn").addEventListener("click", () => {
+        state.csvData = null;
+        $("csvInput").value = "";
+        $("csvStatus").style.display = "none";
+        applyPreset($("presetSelect").value);
+        renderAll();
+      });
+
+      $("muRange").addEventListener("input", () => {
+        $("muVal").textContent = `${parseFloat($("muRange").value).toFixed(1)}%`;
+        $("driftModeSelect").value = "manual";
+      });
+      $("sigmaRange").addEventListener("input", () => {
+        $("sigmaVal").textContent = `${parseFloat($("sigmaRange").value).toFixed(1)}%`;
+      });
+      $("dfRange").addEventListener("input", () => {
+        $("dfVal").textContent = `${parseFloat($("dfRange").value).toFixed(1)}`;
+      });
+
+      // Live auto-re-run on control changes
+      [
+        "modelSelect", "driftModeSelect", "horizonSelect", "pathsSelect",
+        "currencySelect", "antitheticChk", "fixedSeedChk", "portfolioModeChk",
+      ].forEach((id) => $(id).addEventListener("change", renderAll));
+
+      ["muRange", "sigmaRange", "dfRange"].forEach((id) => $(id).addEventListener("change", renderAll));
+      $("runBtn").addEventListener("click", renderAll);
+      $("refreshCompareBtn").addEventListener("click", renderComparison);
+      $("runBacktestBtn").addEventListener("click", runBacktest);
+
+      $("dlSummaryBtn").addEventListener("click", () => {
+        if (!state.lastResult) return;
+        const { cfg, res } = state.lastResult;
+        const lines = [
+          "Metric,Value",
+          `Asset,"${cfg.assetName}"`,
+          `Model,${MODEL_SHORT[res.model]}`,
+          `Start Price,${cfg.startPrice}`,
+          `Horizon (days),${cfg.horizon}`,
+          `Paths,${cfg.nPaths}`,
+          `Mu (%),${(cfg.mu * 100).toFixed(3)}`,
+          `Sigma (%),${(cfg.sigma * 100).toFixed(3)}`,
+          `Expected Ending,${res.expVal.toFixed(2)}`,
+          `Median Ending,${res.medianVal.toFixed(2)}`,
+          `Prob Profit (%),${(res.probProfit * 100).toFixed(2)}`,
+          `VaR 95% (%),${(res.var95Pct * 100).toFixed(2)}`,
+          `CVaR 95% (%),${(res.cvar95Pct * 100).toFixed(2)}`,
+          `Median Max DD (%),${(res.medianDd * 100).toFixed(2)}`,
+        ];
+        downloadFile("monte_carlo_summary.csv", lines.join("\n"));
+      });
+
+      $("dlBandsBtn").addEventListener("click", () => {
+        if (!state.lastResult) return;
+        const { bands } = state.lastResult.res;
+        const lines = ["Day,P5,P25,P50,P75,P95"];
+        for (let t = 0; t < bands.p50.length; t++) {
+          lines.push(`${t},${bands.p5[t].toFixed(4)},${bands.p25[t].toFixed(4)},${bands.p50[t].toFixed(4)},${bands.p75[t].toFixed(4)},${bands.p95[t].toFixed(4)}`);
+        }
+        downloadFile("monte_carlo_bands.csv", lines.join("\n"));
+      });
+
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          $(`tab-${btn.dataset.tab}`).classList.add("active");
+          if (btn.dataset.tab === "compare") renderComparison();
+          else if (state.lastResult) renderAll();
+        });
+      });
+
+      // Theme toggle
+      $("themeBtn").addEventListener("click", () => {
+        const html = document.documentElement;
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        $("themeBtn").textContent = next === "dark" ? "Light" : "Dark";
+        if (state.lastResult) renderAll();
+      });
+
+      // Responsive canvas redraw
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (state.lastResult) renderAll();
+        }, 120);
+      });
+
+      // Boot (renders instant preset, then auto-fetches live ticker when hosted on Vercel)
+      applyPreset("AAPL");
+      renderAll();
+      if (location.protocol === "http:" || location.protocol === "https:") {
+        fetchLiveTicker(true);
+      }
+    })();
+  </script>
+</body>
+</html>

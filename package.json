@@ -1,0 +1,9 @@
+{
+  "name": "monte-carlo-stock-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Quantitative Monte Carlo stock simulator with live Yahoo Finance serverless API, ready for Vercel.",
+  "engines": {
+    "node": ">=18"
+  }
+}
