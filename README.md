@@ -4,10 +4,10 @@ A fast, statistically grounded Monte Carlo stock simulator ready to deploy direc
 
 ## Cloud Architecture
 
-- **`index.html`** — Complete interactive frontend (HTML5 Canvas charts, tooltips, dark/light theme, CSV export, SIP/target calculator, and walk-forward backtester).
+- **`public/index.html`** — Complete interactive frontend (HTML5 Canvas charts, tooltips, dark/light theme, CSV export, SIP/target calculator, and walk-forward backtester).
 - **`api/stock.js`** — Vercel Serverless Function (`GET /api/stock?ticker=AAPL&range=5y`) that fetches split- and dividend-adjusted historical close prices from Yahoo Finance with 15-minute edge caching (`s-maxage=900`).
-- **`vercel.json`** — Clean URLs, security headers, and API caching rules.
-- **`.vercelignore`** — Keeps the Vercel deployment tiny by ignoring the optional local Python version.
+- **`vercel.json`** — Explicitly configures static output (`public/`), disables framework auto-detection (`"framework": null`), and sets security & API cache headers.
+- **`.vercelignore`** — Excludes the optional local Python version (`python_app/`) from CLI uploads.
 
 ## Deploy to Vercel in 2 Minutes
 
@@ -31,6 +31,6 @@ npx vercel --prod
 
 Plus: **Empirical-Bayes drift shrinkage**, **EWMA recent-regime volatility**, **antithetic variates**, **SIP / portfolio tracking**, **VaR / CVaR / Max Drawdown**, **convergence plots**, and **out-of-sample holdout backtesting**.
 
-*(Optional Python/Streamlit research version is also preserved in `src/`, `app.py`, and `tests/`.)*
+*(Optional Python/Streamlit research version is preserved in `python_app/` so it doesn't trigger Vercel Python auto-detection.)*
 
 > *Disclaimer: Educational and analytical tool only — not financial advice.*
